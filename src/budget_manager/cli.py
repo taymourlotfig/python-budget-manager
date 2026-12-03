@@ -14,6 +14,10 @@ from pathlib import Path
 
 from services import add_transaction, filter_transactions, summarize, undo_last
 from storage import load_transactions, save_transactions, backup_transactions, read_csv_rows
+from storage import read_transactions_csv
+from analysis import (missing_columns, split_valid_invalid, overview, monthly_summary,
+                      category_percentages, filtered_view)
+import pandas as pd
 
 DATA_FILE = "data/transactions.json"
 
@@ -43,8 +47,52 @@ def build_parser():
     backup.add_argument("destination")
 
     commands.add_parser("undo", help="remove the last transaction")
+
+    # --- Release 2: pandas analysis of a CSV file ---
+    analyse = commands.add_parser("analyse", help="check a CSV file and show the pandas reports")
+    analyse.add_argument("csv_file", help="e.g. data/transactions.csv")
+
+    view = commands.add_parser("filter", help="show the valid transactions of one month and/or category")
+    view.add_argument("csv_file", help="e.g. data/transactions.csv")
+    view.add_argument("--month", help="only this year-month, e.g. 2026-09")
+    view.add_argument("--category", help="only this category, e.g. food")
     return parser
 
+
+
+def load_valid_transactions(csv_file):
+    """Read a CSV file for the analysis and check it. Returns (valid, invalid).
+
+    Stops the program with a clear message (exit code 1) if the file is missing,
+    empty, has missing columns, or has no valid transactions at all.
+    """
+    try:
+        df = read_transactions_csv(csv_file)
+    except FileNotFoundError:
+        print(f"error: the file {csv_file} does not exist.", file=sys.stderr)
+        sys.exit(1)
+    except pd.errors.EmptyDataError:
+        print(f"error: the file {csv_file} is empty (no header, no rows).", file=sys.stderr)
+        sys.exit(1)
+
+    missing = missing_columns(df)
+    if missing:
+        print(f"error: {csv_file} is missing these columns: {', '.join(missing)}. "
+              f"Required: id, date, kind, category, amount, currency.", file=sys.stderr)
+        sys.exit(1)
+    if len(df) == 0:
+        print(f"error: {csv_file} has a header but no transactions.", file=sys.stderr)
+        sys.exit(1)
+
+    valid, invalid = split_valid_invalid(df)
+    print(f"{len(valid)} valid transactions, {len(invalid)} invalid "
+          f"(invalid rows are skipped; the file itself is not changed).")
+    for _, row in invalid.iterrows():
+        print(f"  Line {row['line']}: {row['reason']}")
+    if len(valid) == 0:
+        print("error: there are no valid transactions to analyse.", file=sys.stderr)
+        sys.exit(1)
+    return valid, invalid
 
 def main():
     args = build_parser().parse_args()
@@ -112,6 +160,29 @@ def main():
             sys.exit(1)
         save_transactions(DATA_FILE, transactions)     # the file always matches the real state
         print(f"Removed {removed['id']}.")
+
+
+    elif args.command == "analyse":
+        valid, invalid = load_valid_transactions(args.csv_file)
+        print("\n=== Overview (per currency) ===")
+        print(overview(valid).to_string(index=False))
+        print("\n=== Monthly summary ===")
+        print(monthly_summary(valid).to_string(index=False))
+        print("\n=== Expense ranking and share of expenses ===")
+        print("(share = category expenses / total expenses of the SAME currency x 100)")
+        print(category_percentages(valid).to_string(index=False))
+
+    elif args.command == "filter":
+        valid, invalid = load_valid_transactions(args.csv_file)
+        selected = filtered_view(valid, args.month, args.category)
+        if len(selected) == 0:
+            print("No transactions match this filter.")
+        else:
+            columns = ["id", "date", "kind", "category", "amount", "currency"]
+            print(f"\n=== {len(selected)} matching transactions ===")
+            print(selected[columns].to_string(index=False))
+            print("\n=== Totals for this selection (per currency) ===")
+            print(overview(selected).to_string(index=False))
 
 
 if __name__ == "__main__":
