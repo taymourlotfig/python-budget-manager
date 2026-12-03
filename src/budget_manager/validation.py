@@ -53,3 +53,8 @@ def validate_transaction(date, kind, category, amount, currency):
         errors.append(f"currency '{currency}' must be one of: {', '.join(CURRENCIES)}.")
 
     return errors
+
+def is_valid_id(text):
+    """True if text looks like T001: the letter T followed by digits."""
+    text = text.strip()
+    return len(text) >= 2 and text[0] == "T" and text[1:].isdigit()

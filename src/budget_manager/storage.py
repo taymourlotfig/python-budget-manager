@@ -4,6 +4,8 @@
 import json
 from pathlib import Path
 
+import pandas as pd
+
 
 def load_transactions(path):
     """Read the list of transactions from a JSON file. Missing file -> []."""
@@ -40,3 +42,12 @@ def read_csv_rows(path):
         values = line.strip().split(",")
         rows.append(dict(zip(header, values)))
     return rows
+
+def read_transactions_csv(path):
+    """Read a transactions CSV file into a pandas DataFrame.
+
+    dtype=str keeps every value as text, and keep_default_na=False keeps
+    empty cells as "" instead of NaN. This way a bad value such as "abc"
+    or an empty amount does not crash the program: validation reports it.
+    """
+    return pd.read_csv(path, dtype=str, keep_default_na=False)
