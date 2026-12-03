@@ -5,7 +5,7 @@ A command-line tool to record and analyse personal income and expenses.
 - Release 1 (Practice 1): add, list, summarise, import, back up and undo transactions, saved in `data/transactions.json`.
 - Release 2 (Practice 2): a pandas analysis of a transactions CSV file.
 
-Reviewed version: commit `ADD-COMMIT-ID-HERE`
+Reviewed version: commit `da2bb30`
 
 ## 1. Setup
 
