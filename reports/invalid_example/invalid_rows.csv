@@ -1,0 +1,13 @@
+line,id,reason
+4,T103,id 'T103' is used more than once (duplicate ID).
+5,T103,id 'T103' is used more than once (duplicate ID).
+6,T104,date '2026-09-31' is not a valid date in the format YYYY-MM-DD (e.g. 2026-09-04).
+7,T105,amount '-12' must be > 0 (negative amounts are not allowed).
+8,T106,"amount 'abc' must be a number, e.g. 18.50."
+9,T107,"category 'pizza' is unknown. Use one of: food, transport, rent, leisure, salary, other."
+10,T108,"kind 'spend' must be one of: expense, income."
+11,T109,"amount '' must be a number, e.g. 18.50."
+12,T110,"amount 'inf' must be a number, e.g. 18.50."
+13,T111,"currency 'JPY' must be one of: EUR, USD, GBP."
+14,X112,id 'X112' must look like T001 (T followed by digits).
+15,T113,amount '0' must be > 0.

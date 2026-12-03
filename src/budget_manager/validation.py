@@ -46,6 +46,8 @@ def validate_transaction(date, kind, category, amount, currency):
         errors.append(f"amount '{amount}' must be > 0 (negative amounts are not allowed).")
     elif not is_number(amount):
         errors.append(f"amount '{amount}' must be a number, e.g. 18.50.")
+    elif float(amount) == float("inf"):
+        errors.append(f"amount '{amount}' is too large (it must be a finite number).")
     elif float(amount) <= 0:
         errors.append(f"amount '{amount}' must be > 0.")
 

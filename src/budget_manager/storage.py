@@ -43,6 +43,7 @@ def read_csv_rows(path):
         rows.append(dict(zip(header, values)))
     return rows
 
+
 def read_transactions_csv(path):
     """Read a transactions CSV file into a pandas DataFrame.
 
@@ -51,7 +52,6 @@ def read_transactions_csv(path):
     or an empty amount does not crash the program: validation reports it.
     """
     return pd.read_csv(path, dtype=str, keep_default_na=False)
-
 
 
 def write_report_csv(df, path):

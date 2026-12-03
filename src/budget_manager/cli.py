@@ -1,11 +1,19 @@
 # cli.py — the command-line interface (only input/output here).
 # Run from the budget-manager folder, for example:
+#
+# Release 1 (transactions saved in data/transactions.json):
 #   python src/budget_manager/cli.py add 18.50 --category food --date 2026-09-04
 #   python src/budget_manager/cli.py list --month 2026-09
 #   python src/budget_manager/cli.py summary
 #   python src/budget_manager/cli.py import data/sample_transactions.csv
 #   python src/budget_manager/cli.py backup data/backup.json
 #   python src/budget_manager/cli.py undo
+#
+# Release 2 (pandas analysis of a CSV file):
+#   python src/budget_manager/cli.py analyse data/transactions.csv
+#   python src/budget_manager/cli.py filter data/transactions.csv --month 2026-09 --category food
+#   python src/budget_manager/cli.py export data/transactions.csv --out-dir reports
+#
 #   python src/budget_manager/cli.py --help
 
 import argparse

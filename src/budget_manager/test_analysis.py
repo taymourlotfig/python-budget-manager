@@ -7,6 +7,7 @@ import pandas as pd
 from analysis import (missing_columns, split_valid_invalid, overview, monthly_summary,
                       category_percentages, percentage, filtered_view)
 from storage import read_transactions_csv, write_report_csv
+from validation import validate_transaction
 
 
 def load_valid(path):
@@ -28,6 +29,7 @@ def test_normal_summary():
     assert usd["income"] == 300.0
     assert usd["expenses"] == 115.0          # 75 + 40, never added to the EUR total
 
+
 def test_monthly_summary():
     # Monthly grouping: one row per currency and year-month.
     table = monthly_summary(load_valid("data/transactions.csv"))
@@ -48,6 +50,7 @@ def test_filter():
     assert len(filtered_view(valid, category="Food")) == 8      # capital F still matches
     assert len(filtered_view(valid, month="2027-01")) == 0       # no crash, just empty
 
+
 def test_category_percentages():
     # Share of expenses: denominator = total expenses of the SAME currency.
     table = category_percentages(load_valid("data/transactions.csv"))
@@ -66,6 +69,7 @@ def test_boundary_zero_expenses():
     table = category_percentages(only_income)
     assert list(table["share_of_expenses_pct"]) == ["N/A", "N/A"]   # one row for EUR, one for USD
 
+
 def test_invalid_data():
     # Invalid data: duplicate ID, invalid date and invalid amounts are found and explained.
     df = read_transactions_csv("data/invalid_transactions.csv")
@@ -80,6 +84,13 @@ def test_invalid_data():
     amount_row = invalid[invalid["id"] == "T105"].iloc[0]
     assert "must be > 0" in amount_row["reason"]
     assert len(df) == 15          # the original data is not changed: still 15 rows
+    huge = "1" + "0" * 400        # Python turns this number into infinity
+    assert "finite" in validate_transaction("2026-09-04", "expense", "food", huge, "EUR")[0]
+    spaced = pd.DataFrame({"id": ["T001", " T001"], "date": ["2026-09-01", "2026-09-02"],
+                           "kind": ["income", "income"], "category": ["salary", "salary"],
+                           "amount": ["10", "20"], "currency": ["EUR", "EUR"]})
+    valid_spaced, invalid_spaced = split_valid_invalid(spaced)
+    assert len(invalid_spaced) == 2   # "T001" and " T001" are the same ID -> both rejected
 
 
 def test_missing_columns():
@@ -87,6 +98,7 @@ def test_missing_columns():
     df = pd.DataFrame({"id": ["T001"], "date": ["2026-09-01"], "kind": ["income"], "category": ["salary"]})
     assert missing_columns(df) == ["amount", "currency"]
     assert missing_columns(read_transactions_csv("data/transactions.csv")) == []
+
 
 def test_export_read_back():
     # Export: write the monthly summary, read it back, and get the same data.
@@ -98,6 +110,7 @@ def test_export_read_back():
     assert len(back) == 5
     assert back.iloc[0]["expenses"] == 833.6
     assert back.iloc[4]["balance"] == -40.0
+
 
 if __name__ == "__main__":
     test_normal_summary()

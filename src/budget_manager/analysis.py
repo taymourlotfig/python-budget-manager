@@ -28,7 +28,7 @@ def split_valid_invalid(df):
     The DataFrame that was passed in is NOT changed.
     """
     # True for EVERY row whose id appears more than once (keep=False marks all copies)
-    is_duplicate = df["id"].duplicated(keep=False)
+    is_duplicate = df["id"].str.strip().duplicated(keep=False)
 
     valid_indexes = []
     invalid_rows = []
@@ -47,6 +47,7 @@ def split_valid_invalid(df):
             valid_indexes.append(index)
 
     valid = df.loc[valid_indexes].copy()          # .copy() so the original stays untouched
+    valid["id"] = valid["id"].str.strip()
     valid["kind"] = valid["kind"].str.strip().str.lower()
     valid["category"] = valid["category"].str.strip().str.lower()
     valid["currency"] = valid["currency"].str.strip().str.upper()
@@ -84,6 +85,7 @@ def monthly_summary(valid):
     """Per currency and year-month: income, expenses and balance."""
     return income_expense_table(valid, ["currency", "month"])
 
+
 def expense_ranking(valid):
     """Total spending per category (per currency), sorted from highest to lowest."""
     expenses = valid[valid["kind"] == "expense"]
@@ -120,6 +122,7 @@ def category_percentages(valid):
                          "total_expenses": row["total_expenses"],
                          "share_of_expenses_pct": percentage(row["total_expenses"], total)})
     return pd.DataFrame(rows, columns=["currency", "category", "total_expenses", "share_of_expenses_pct"])
+
 
 def filtered_view(valid, month=None, category=None):
     """Keep only one year-month and/or one category. None means "do not filter on this"."""
