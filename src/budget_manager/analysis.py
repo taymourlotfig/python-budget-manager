@@ -83,3 +83,49 @@ def overview(valid):
 def monthly_summary(valid):
     """Per currency and year-month: income, expenses and balance."""
     return income_expense_table(valid, ["currency", "month"])
+
+def expense_ranking(valid):
+    """Total spending per category (per currency), sorted from highest to lowest."""
+    expenses = valid[valid["kind"] == "expense"]
+    ranking = expenses.groupby(["currency", "category"])["amount"].sum().reset_index()
+    ranking = ranking.rename(columns={"amount": "total_expenses"})
+    ranking = ranking.sort_values(["currency", "total_expenses"], ascending=[True, False])
+    return ranking.round(2).reset_index(drop=True)
+
+
+def percentage(part, total):
+    """part as a % of total, rounded to 1 decimal. If total is 0 -> "N/A" (no division by zero)."""
+    if total == 0:
+        return "N/A"
+    return round(part / total * 100, 1)
+
+
+def category_percentages(valid):
+    """Each category's share of the total expenses of ITS OWN currency.
+
+    Denominator = total expenses in that currency (EUR categories are divided by
+    total EUR expenses, USD categories by total USD expenses).
+    A currency with no expenses gets one row with "N/A".
+    """
+    ranking = expense_ranking(valid)
+    rows = []
+    for currency in sorted(valid["currency"].unique()):
+        in_currency = ranking[ranking["currency"] == currency]
+        total = in_currency["total_expenses"].sum()
+        if total == 0:
+            rows.append({"currency": currency, "category": "(no expenses)",
+                         "total_expenses": 0.0, "share_of_expenses_pct": "N/A"})
+        for _, row in in_currency.iterrows():
+            rows.append({"currency": currency, "category": row["category"],
+                         "total_expenses": row["total_expenses"],
+                         "share_of_expenses_pct": percentage(row["total_expenses"], total)})
+    return pd.DataFrame(rows, columns=["currency", "category", "total_expenses", "share_of_expenses_pct"])
+
+def filtered_view(valid, month=None, category=None):
+    """Keep only one year-month and/or one category. None means "do not filter on this"."""
+    result = valid
+    if month is not None:
+        result = result[result["month"] == month.strip()]
+    if category is not None:
+        result = result[result["category"] == category.strip().lower()]
+    return result
