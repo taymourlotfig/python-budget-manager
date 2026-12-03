@@ -51,3 +51,9 @@ def read_transactions_csv(path):
     or an empty amount does not crash the program: validation reports it.
     """
     return pd.read_csv(path, dtype=str, keep_default_na=False)
+
+
+
+def write_report_csv(df, path):
+    """Write a report DataFrame to a CSV file: column names on line 1, no index column."""
+    df.to_csv(path, index=False)

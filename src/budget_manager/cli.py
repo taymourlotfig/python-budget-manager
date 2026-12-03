@@ -14,7 +14,7 @@ from pathlib import Path
 
 from services import add_transaction, filter_transactions, summarize, undo_last
 from storage import load_transactions, save_transactions, backup_transactions, read_csv_rows
-from storage import read_transactions_csv
+from storage import read_transactions_csv, write_report_csv
 from analysis import (missing_columns, split_valid_invalid, overview, monthly_summary,
                       category_percentages, filtered_view)
 import pandas as pd
@@ -56,6 +56,9 @@ def build_parser():
     view.add_argument("csv_file", help="e.g. data/transactions.csv")
     view.add_argument("--month", help="only this year-month, e.g. 2026-09")
     view.add_argument("--category", help="only this category, e.g. food")
+    export = commands.add_parser("export", help="save the monthly summary and category ranking as CSV files")
+    export.add_argument("csv_file", help="e.g. data/transactions.csv")
+    export.add_argument("--out-dir", default="reports", help="folder for the reports (default: reports)")
     return parser
 
 
@@ -183,6 +186,25 @@ def main():
             print(selected[columns].to_string(index=False))
             print("\n=== Totals for this selection (per currency) ===")
             print(overview(selected).to_string(index=False))
+
+    elif args.command == "export":
+        valid, invalid = load_valid_transactions(args.csv_file)
+        out_dir = Path(args.out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)       # create the folder if needed
+        reports = {
+            out_dir / "monthly_summary.csv": monthly_summary(valid),
+            out_dir / "category_ranking.csv": category_percentages(valid),
+            out_dir / "invalid_rows.csv": invalid,
+        }
+        # Safety: never overwrite the original transaction file
+        for path in reports:
+            if path.resolve() == Path(args.csv_file).resolve():
+                print(f"error: {path} is the input file. Choose another --out-dir "
+                      f"so the original data is not overwritten.", file=sys.stderr)
+                sys.exit(1)
+        for path, report in reports.items():
+            write_report_csv(report, path)
+            print(f"Saved {path} ({len(report)} rows).")
 
 
 if __name__ == "__main__":
